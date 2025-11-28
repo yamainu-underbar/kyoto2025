@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>京都・名残の紅葉旅 2025</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Chosen Palette: Warm Neutral Harmony -->
+    <!-- The palette uses Stone (Greys/Browns) for the base to evoke tradition and earthiness, 
+         with muted Red/Orange accents to represent the 'Nagori' (remnant) autumn leaves. 
+         This creates a calm, sophisticated atmosphere suitable for a reflective Kyoto trip. -->
+
+    <!-- Application Structure Plan: 
+         1. Header: Sets the mood and context (Dates, Theme).
+         2. Control Panel: Top navigation to switch between Day 1 and Day 2.
+         3. Main Dashboard (Grid Layout):
+            - Left Column (Timeline): A vertical, interactive timeline showing the flow of the day. 
+              Clicking items updates the Detail View.
+            - Right Column (Context & Analysis):
+              - Detail Card: Dynamic content block showing specific info for the selected spot (History, Highlights, Transport).
+              - Visual Analytics: Charts showing the breakdown of time (Sightseeing vs Travel) and the 'Type' of autumn beauty (Late Bloom vs Scattered).
+         4. Rationale: This split-view allows users to understand the chronological flow (Timeline) while simultaneously 
+            getting deep context (Detail Card) without losing their place. The charts provide a quick visual summary of the day's pacing.
+    -->
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap');
+
+        body {
+            font-family: 'Zen Kaku Gothic New', sans-serif;
+            background-color: #f5f5f4; /* stone-100 */
+            color: #44403c; /* stone-700 */
+        }
+
+        h1, h2, h3, .serif {
+            font-family: 'Shippori Mincho', serif;
+        }
+
+        /* Chart Container Styling Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px; /* Tailwind max-w-xl equivalent approx */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 320px;
+            }
+        }
+
+        .timeline-line {
+            position: absolute;
+            left: 24px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #d6d3d1; /* stone-300 */
+            z-index: 0;
+        }
+
+        .active-spot {
+            background-color: #fff;
+            border-left: 4px solid #b91c1c; /* red-700 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .spot-item:hover {
+            background-color: #fafaf9; /* stone-50 */
+            cursor: pointer;
+        }
+
+        /* Hide scrollbar for clean look */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-stone-800 text-stone-100 py-6 px-4 shadow-md shrink-0">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="mb-4 md:mb-0 text-center md:text-left">
+                <p class="text-sm tracking-widest text-orange-300 mb-1">2025.12.01 - 12.02</p>
+                <h1 class="text-2xl md:text-3xl font-bold tracking-wide">京都・名残の紅葉を巡る旅</h1>
+                <p class="text-xs text-stone-400 mt-1">奥嵯峨の静寂と洛南の庭園美</p>
+            </div>
+            <div class="flex gap-4">
+                <div class="text-center px-4 py-2 bg-stone-700 rounded-lg">
+                    <span class="block text-xl font-bold text-orange-400">11</span>
+                    <span class="text-xs text-stone-300">箇所巡り</span>
+                </div>
+                <div class="text-center px-4 py-2 bg-stone-700 rounded-lg">
+                    <span class="block text-xl font-bold text-orange-400">2</span>
+                    <span class="text-xs text-stone-300">日間</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Application Container -->
+    <div id="app-container" class="flex-grow max-w-6xl mx-auto w-full p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- INTRO & NAV (Top on mobile, spanned on desktop) -->
+        <div class="lg:col-span-12 space-y-4">
+            <div class="bg-white p-6 rounded-xl shadow-sm border-t-4 border-orange-800">
+                <h2 class="text-xl font-bold mb-2 serif text-stone-800">旅のコンセプト</h2>
+                <p class="text-stone-600 leading-relaxed text-sm">
+                    12月の京都は「名残（なごり）の紅葉」の季節。観光客で賑わうピークを過ぎ、静寂を取り戻した古都で、
+                    地面を赤く染める「散り紅葉」や、遅咲きの隠れた名所（穴場）を巡ります。
+                    1日目は奥嵯峨の奥座敷へ、2日目は洛南の庭園美とお墓参りを中心とした、通好みのスケジュールです。
+                </p>
+            </div>
+
+            <!-- Day Selector Toggle -->
+            <div class="flex justify-center bg-stone-200 p-1 rounded-lg max-w-md mx-auto">
+                <button id="btn-day1" class="flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-300 bg-white shadow-sm text-stone-800" onclick="switchDay(1)">
+                    Day 1: 奥嵯峨・北嵯峨
+                </button>
+                <button id="btn-day2" class="flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-300 text-stone-500 hover:bg-stone-100" onclick="switchDay(2)">
+                    Day 2: 五条坂・洛南
+                </button>
+            </div>
+        </div>
+
+        <!-- LEFT COLUMN: Interactive Timeline -->
+        <div class="lg:col-span-5 h-full flex flex-col">
+            <h3 class="text-lg font-bold mb-3 px-2 flex items-center gap-2 text-stone-700 border-b pb-2 border-stone-300">
+                <span id="day-title" class="serif">1日目：奥嵯峨と西の穴場</span>
+                <span class="text-xs font-normal bg-stone-200 px-2 py-0.5 rounded text-stone-600 ml-auto">タイムライン</span>
+            </h3>
+            
+            <div class="relative flex-grow overflow-y-auto max-h-[600px] no-scrollbar pr-2" id="timeline-container">
+                <div class="timeline-line"></div>
+                <!-- Timeline items will be injected here via JS -->
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Detail View & Analytics -->
+        <div class="lg:col-span-7 space-y-6 flex flex-col">
+            
+            <!-- Contextual Intro for the Right Column -->
+            <div class="hidden md:block">
+                 <p class="text-xs text-stone-500 mb-2">
+                    <span class="font-bold">詳細・分析ビュー:</span> 
+                    タイムラインの各スポットを選択すると、その場所の見どころや移動手段の詳細が表示されます。
+                    下部のグラフは、1日の時間配分と紅葉の種類（散り紅葉・遅咲き）の割合を可視化しています。
+                </p>
+            </div>
+
+            <!-- Detail Card (Sticky dynamic content) -->
+            <div id="detail-card" class="bg-white rounded-xl shadow-lg border border-stone-200 overflow-hidden transition-all duration-300 flex-grow flex flex-col">
+                <div class="bg-stone-100 px-6 py-4 border-b border-stone-200 flex justify-between items-center">
+                    <span id="detail-time" class="font-mono text-orange-700 font-bold text-lg">--:--</span>
+                    <span id="detail-tag" class="text-xs px-2 py-1 rounded bg-stone-300 text-stone-600">Info</span>
+                </div>
+                <div class="p-6 flex-grow flex flex-col justify-center">
+                    <h2 id="detail-name" class="text-2xl font-bold serif text-stone-800 mb-4">スポットを選択してください</h2>
+                    <p id="detail-desc" class="text-stone-600 mb-6 leading-relaxed">
+                        左側のタイムラインから訪問地をクリックすると、詳細情報、見どころ、交通アクセスのヒントが表示されます。
+                    </p>
+                    <div id="detail-highlight" class="p-4 bg-orange-50 border-l-4 border-orange-400 rounded-r text-sm text-stone-700 italic hidden">
+                        <!-- Highlights go here -->
+                    </div>
+                </div>
+                <div class="bg-stone-50 px-6 py-3 border-t border-stone-200 text-xs text-stone-500 flex justify-between items-center">
+                    <span id="detail-transport">移動手段情報</span>
+                    <button class="text-orange-600 hover:text-orange-800 font-bold transition-colors" onclick="copyLocation()">
+                        📍 場所名をコピー
+                    </button>
+                </div>
+            </div>
+
+            <!-- Visual Analytics Section -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Chart 1: Time Allocation -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200">
+                    <h4 class="text-sm font-bold text-center mb-2 text-stone-600">時間配分 (分)</h4>
+                    <div class="chart-container">
+                        <canvas id="timeChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Autumn Type Breakdown -->
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200">
+                    <h4 class="text-sm font-bold text-center mb-2 text-stone-600">紅葉の楽しみ方</h4>
+                    <div class="chart-container">
+                        <canvas id="typeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-auto bg-stone-800 text-stone-400 py-6 text-center text-sm">
+        <p>紅葉状況は気候により変動します。厭離庵などの特別公開は事前に再確認をおすすめします。</p>
+        <p class="mt-2 text-xs text-stone-600">Designed for Exploration | No SVG | No Mermaid</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Data Store
+        const itineraryData = {
+            1: {
+                title: "奥嵯峨・北嵯峨と西の穴場",
+                spots: [
+                    { 
+                        id: "d1-1", time: "09:00", name: "京都駅 出発", type: "transport", 
+                        desc: "旅の始まり。JR嵯峨野線で嵐山方面へ向かいます。", 
+                        highlight: "JR嵯峨野線（園部行など）乗車、約17分。",
+                        transport: "電車移動", duration: 30, category: "move" 
+                    },
+                    { 
+                        id: "d1-2", time: "09:30", name: "鹿王院", type: "spot", tag: "MK穴場",
+                        desc: "嵐山の奥座敷。客殿から見る舎利殿の借景庭園が見事です。平地にあるため、12月に入ってからが見頃本番となる遅咲きの名所です。", 
+                        highlight: "📸 舎利殿と紅葉の構図が美しい",
+                        transport: "徒歩15分で次へ", duration: 45, category: "late_bloom" 
+                    },
+                    { 
+                        id: "d1-3", time: "10:30", name: "厭離庵", type: "spot", tag: "必須/特別公開",
+                        desc: "通常非公開の尼寺。この時期だけ特別に公開されます。散り紅葉の赤さは京都屈指で、地面が真っ赤に染まる絶景が見られます。", 
+                        highlight: "🍁 散り紅葉の絨毯",
+                        transport: "徒歩移動 (清凉寺方面へ)", duration: 40, category: "scattered" 
+                    },
+                    { 
+                        id: "d1-4", time: "12:30", name: "直指庵", type: "spot", tag: "必須/MK穴場",
+                        desc: "北嵯峨の最奥に位置する、静寂に包まれた寺院。「思い出草ノート」が有名。観光客の喧騒から離れ、遅くまで残る紅葉を静かに楽しめます。", 
+                        highlight: "🤫 北嵯峨の静寂",
+                        transport: "徒歩すぐ", duration: 50, category: "quiet" 
+                    },
+                    { 
+                        id: "d1-5", time: "13:40", name: "護法堂弁財天", type: "spot", tag: "MK穴場",
+                        desc: "直指庵のすぐ近くにある超穴場スポット。観光客がほとんど来ないため、鳥居と紅葉の風景を独り占めできる可能性があります。", 
+                        highlight: "⛩️ 人のいない静けさ",
+                        transport: "タクシー推奨 (約15分) 龍安寺・妙心寺方面へ", duration: 20, category: "hidden" 
+                    },
+                    { 
+                        id: "d1-6", time: "14:40", name: "妙心寺 退蔵院", type: "spot", tag: "MK穴場",
+                        desc: "昭和の名庭「余香苑」を有する塔頭。常緑樹の緑と紅葉の赤のコントラストが美しく、広々とした庭園でゆったり過ごせます。", 
+                        highlight: "🌿 庭園美 (余香苑)",
+                        transport: "JR花園駅へ移動", duration: 50, category: "garden" 
+                    },
+                    { 
+                        id: "d1-7", time: "16:30", name: "KKR 京都くに荘", type: "hotel", 
+                        desc: "鴨川沿いの静かな宿にチェックイン。夕食までの時間は、すぐそばの鴨川公園や京都御苑を散策するのもおすすめです。", 
+                        highlight: "🏨 鴨川沿いの宿",
+                        transport: "チェックイン完了", duration: 0, category: "stay" 
+                    }
+                ]
+            },
+            2: {
+                title: "五条坂・洛南の紅葉",
+                spots: [
+                    { 
+                        id: "d2-1", time: "08:30", name: "ホテル出発", type: "transport", 
+                        desc: "2日目のスタート。市バス（205系統など）で五条坂へ向かいます。", 
+                        highlight: "🚌 市バス移動 約25分",
+                        transport: "バス移動", duration: 30, category: "move" 
+                    },
+                    { 
+                        id: "d2-2", time: "09:00", name: "大谷本廟", type: "spot", tag: "必須/お墓参り",
+                        desc: "親鸞聖人の御廟所でお墓参りを行います。ここの境内も紅葉が美しく、朝の清々しい空気の中で参拝できます。", 
+                        highlight: "🙏 お墓参りと紅葉",
+                        transport: "徒歩すぐ (向かい側)", duration: 60, category: "worship" 
+                    },
+                    { 
+                        id: "d2-3", time: "10:15", name: "智積院", type: "spot", tag: "MK穴場",
+                        desc: "利休好みの庭として知られる名勝庭園があります。参道の紅葉トンネルや、お堂の下から眺める庭園の散り紅葉が見事です。", 
+                        highlight: "🖼️ 名勝庭園",
+                        transport: "徒歩すぐ (隣接)", duration: 40, category: "garden" 
+                    },
+                    { 
+                        id: "d2-4", time: "11:05", name: "養源院", type: "spot", tag: "MK穴場",
+                        desc: "血天井や俵屋宗達の杉戸絵で有名ですが、秋は参道の散り紅葉が素晴らしい穴場スポットです。", 
+                        highlight: "🍁 参道の散り紅葉",
+                        transport: "バス/タクシーで東福寺方面へ (昼食含む)", duration: 30, category: "scattered" 
+                    },
+                    { 
+                        id: "d2-5", time: "13:00", name: "光明院", type: "spot", tag: "MK穴場",
+                        desc: "「虹の苔寺」とも呼ばれる東福寺の塔頭。「波心庭」の苔の緑と紅葉の赤の調和を楽しむ、12月向きの静寂な寺院です。", 
+                        highlight: "🌈 苔と紅葉のコントラスト",
+                        transport: "タクシー推奨 (約15分) 城南宮へ", duration: 45, category: "garden" 
+                    },
+                    { 
+                        id: "d2-6", time: "14:30", name: "城南宮", type: "spot", tag: "MK穴場/遅咲き",
+                        desc: "京都の紅葉のアンカーとも呼ばれる場所。「楽水苑」の紅葉は12月に入ってからが本番。真っ赤に染まる庭園で旅を締めくくります。", 
+                        highlight: "🍂 京都屈指の遅咲き",
+                        transport: "バス/タクシーで京都駅へ", duration: 60, category: "late_bloom" 
+                    },
+                    { 
+                        id: "d2-7", time: "16:30", name: "京都駅 到着", type: "transport", 
+                        desc: "お疲れ様でした。お土産を購入し、17:00までに新幹線改札へ向かいます。", 
+                        highlight: "🚅 帰路へ",
+                        transport: "ゴール", duration: 0, category: "end" 
+                    }
+                ]
+            }
+        };
+
+        // State
+        let currentDay = 1;
+        let timeChartInstance = null;
+        let typeChartInstance = null;
+
+        // Core Functions
+        function switchDay(day) {
+            currentDay = day;
+            
+            // Update UI toggles
+            document.getElementById('btn-day1').className = day === 1 
+                ? "flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-300 bg-white shadow-sm text-stone-800 ring-2 ring-orange-200"
+                : "flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-300 text-stone-500 hover:bg-stone-100";
+            
+            document.getElementById('btn-day2').className = day === 2 
+                ? "flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-300 bg-white shadow-sm text-stone-800 ring-2 ring-orange-200"
+                : "flex-1 py-2 px-4 rounded-md text-sm font-bold transition-all duration-300 text-stone-500 hover:bg-stone-100";
+
+            document.getElementById('day-title').innerText = itineraryData[day].title;
+
+            renderTimeline(day);
+            renderCharts(day);
+            
+            // Select first item by default
+            selectSpot(itineraryData[day].spots[0].id);
+        }
+
+        function renderTimeline(day) {
+            const container = document.getElementById('timeline-container');
+            const spots = itineraryData[day].spots;
+            
+            // Keep the line
+            container.innerHTML = '<div class="timeline-line"></div>';
+
+            spots.forEach((spot, index) => {
+                const isLast = index === spots.length - 1;
+                
+                // Determine icon based on type
+                let icon = '📍';
+                let iconBg = 'bg-white border-stone-400';
+                if(spot.type === 'transport') { icon = '🚃'; iconBg = 'bg-stone-200 border-stone-300'; }
+                if(spot.type === 'hotel') { icon = '🏨'; iconBg = 'bg-blue-100 border-blue-300'; }
+                if(spot.tag && spot.tag.includes('必須')) { icon = '🍁'; iconBg = 'bg-red-100 border-red-400'; }
+
+                const el = document.createElement('div');
+                el.className = `spot-item relative pl-16 py-4 pr-4 border-b border-stone-100 transition-colors duration-200`;
+                el.dataset.id = spot.id;
+                el.onclick = () => selectSpot(spot.id);
+
+                el.innerHTML = `
+                    <div class="absolute left-6 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10 
+                                w-10 h-10 rounded-full border-2 ${iconBg} flex items-center justify-center text-lg shadow-sm">
+                        ${icon}
+                    </div>
+                    <div class="flex justify-between items-baseline">
+                        <span class="font-mono text-sm text-stone-500 font-bold w-12">${spot.time}</span>
+                        <div class="flex-1 ml-2">
+                            <h4 class="font-bold text-stone-800 text-lg serif">${spot.name}</h4>
+                            ${spot.tag ? `<span class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 mb-1 border border-orange-200">${spot.tag}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        function selectSpot(id) {
+            const daySpots = itineraryData[currentDay].spots;
+            const spot = daySpots.find(s => s.id === id);
+            if(!spot) return;
+
+            // Update Highlight UI in Timeline
+            document.querySelectorAll('.spot-item').forEach(el => {
+                if(el.dataset.id === id) {
+                    el.classList.add('active-spot');
+                } else {
+                    el.classList.remove('active-spot');
+                }
+            });
+
+            // Update Detail Card
+            const cardName = document.getElementById('detail-name');
+            const cardDesc = document.getElementById('detail-desc');
+            const cardTime = document.getElementById('detail-time');
+            const cardTag = document.getElementById('detail-tag');
+            const cardHigh = document.getElementById('detail-highlight');
+            const cardTrans = document.getElementById('detail-transport');
+
+            // Animate transition (simple fade effect simulation)
+            cardName.style.opacity = 0;
+            setTimeout(() => {
+                cardName.innerText = spot.name;
+                cardDesc.innerText = spot.desc;
+                cardTime.innerText = spot.time;
+                cardTag.innerText = spot.tag || (spot.type === 'transport' ? '移動' : 'スポット');
+                cardTrans.innerText = spot.transport || "";
+                
+                if(spot.highlight) {
+                    cardHigh.innerText = spot.highlight;
+                    cardHigh.classList.remove('hidden');
+                } else {
+                    cardHigh.classList.add('hidden');
+                }
+
+                cardName.style.opacity = 1;
+            }, 150);
+        }
+
+        function copyLocation() {
+            const name = document.getElementById('detail-name').innerText;
+            navigator.clipboard.writeText(name).then(() => {
+                alert(`「${name}」をクリップボードにコピーしました`);
+            });
+        }
+
+        function renderCharts(day) {
+            const spots = itineraryData[day].spots;
+
+            // 1. Time Allocation Data
+            let sightseeingTime = 0;
+            let moveTime = 0;
+            let otherTime = 0;
+
+            spots.forEach(s => {
+                if(s.type === 'spot') sightseeingTime += s.duration;
+                else if(s.type === 'transport') moveTime += s.duration;
+                else otherTime += s.duration;
+            });
+
+            // 2. Autumn Type Data
+            let lateBloom = 0;
+            let scattered = 0;
+            let garden = 0;
+            let otherType = 0;
+
+            spots.forEach(s => {
+                if(s.category === 'late_bloom') lateBloom++;
+                else if(s.category === 'scattered') scattered++;
+                else if(s.category === 'garden' || s.category === 'quiet') garden++;
+                else otherType++;
+            });
+
+            // Destroy existing charts
+            if(timeChartInstance) timeChartInstance.destroy();
+            if(typeChartInstance) typeChartInstance.destroy();
+
+            // Render Time Chart (Doughnut)
+            const timeCtx = document.getElementById('timeChart').getContext('2d');
+            timeChartInstance = new Chart(timeCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['観光 (分)', '移動 (分)', 'その他'],
+                    datasets: [{
+                        data: [sightseeingTime, moveTime, otherTime],
+                        backgroundColor: ['#c2410c', '#a8a29e', '#e7e5e4'], // orange-700, stone-400, stone-200
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // Render Type Chart (Bar - Horizontal)
+            const typeCtx = document.getElementById('typeChart').getContext('2d');
+            typeChartInstance = new Chart(typeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['遅咲き/見頃', '散り紅葉', '庭園/静寂', 'その他'],
+                    datasets: [{
+                        label: 'スポット数',
+                        data: [lateBloom, scattered, garden, otherType],
+                        backgroundColor: '#b91c1c', // red-700
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Initialize
+        window.onload = function() {
+            switchDay(1);
+        };
+
+    </script>
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <!-- Visualization & Content Choices: 
+         - Timeline: To show the logical flow of the compressed schedule.
+         - Detail Card: To hide text density until requested, keeping the UI clean.
+         - Charts: Used Chart.js (Canvas) to visualize time management (crucial for a packed schedule) and the thematic mix of the trip.
+         - Design: Warm stone colors to match Kyoto's aesthetic.
+    -->
+</body>
+</html>
